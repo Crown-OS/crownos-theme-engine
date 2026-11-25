@@ -3,7 +3,8 @@ use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
 use crownos_theme_engine::{
-    Engine, EngineConfig, Environment, Palette, SettingsChanges, Status, Theme,
+    Engine, EngineConfig, Environment, InstanceLock, Palette, SettingsChanges, Status, Theme,
+    watcher_lock_path,
 };
 
 const USAGE: &str = "usage: crownos-theme-engine [apply | watch | targets | variables]
@@ -76,6 +77,18 @@ fn apply() -> Result<()> {
 }
 
 fn watch() -> Result<()> {
+    let _single_watcher = match watcher_lock_path() {
+        Some(path) => match InstanceLock::try_acquire(&path)
+            .with_context(|| format!("lock {}", path.display()))?
+        {
+            Some(lock) => Some(lock),
+            None => {
+                println!("another watcher is running; exiting");
+                return Ok(());
+            }
+        },
+        None => None,
+    };
     let changes = SettingsChanges::subscribe();
     let mut applied: Option<(EngineConfig, Theme)> = None;
     loop {

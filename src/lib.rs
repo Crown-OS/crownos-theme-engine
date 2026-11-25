@@ -38,4 +38,5 @@ pub use mode::Mode;
 pub use palette::Palette;
 pub use target::Target;
 pub use theme::Theme;
+pub use util::instance_lock::{InstanceLock, watcher_lock_path};
 pub use watch::SettingsChanges;
